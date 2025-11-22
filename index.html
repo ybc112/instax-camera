@@ -539,11 +539,121 @@
             initCam();
         };
 
+        // --- 核心修复：完整的高清保存逻辑 ---
         document.getElementById('save-btn').onclick = () => {
-            if (state.photos.length === 0) { alert("Take a photo first! 📸"); return; }
-            // 保存逻辑... (简化版：实际项目建议使用 html2canvas 或重绘)
-            alert("High-Res saving enabled! (Implementation hidden for brevity)");
+            if (state.photos.length === 0) { 
+                alert("Take a photo first! 📸"); 
+                return; 
+            }
+            // 显示加载中
+            loadingToast.classList.add('loading-active');
+            
+            // 给 UI 渲染留一点时间，避免卡顿
+            setTimeout(() => {
+                generateHighResWall();
+            }, 100);
         };
+
+        function generateHighResWall() {
+            // 1. 创建高清画布 (2倍屏幕分辨率，保证清晰度)
+            const scale = 2; 
+            const w = window.innerWidth * scale;
+            const h = window.innerHeight * scale;
+            const cvs = document.createElement('canvas');
+            cvs.width = w;
+            cvs.height = h;
+            const ctx = cvs.getContext('2d');
+
+            // 2. 绘制背景 (米色 + 噪点模拟)
+            ctx.fillStyle = "#fdfcf8";
+            ctx.fillRect(0, 0, w, h);
+            
+            // 模拟简单的背景纹理点
+            for(let i=0; i<4000; i++) {
+                ctx.fillStyle = Math.random()>0.5 ? "rgba(230, 224, 210, 0.4)" : "rgba(255,255,255,0.6)";
+                ctx.fillRect(Math.random()*w, Math.random()*h, 2 * scale, 2 * scale);
+            }
+
+            // 3. 遍历所有照片进行重绘
+            state.photos.forEach(p => {
+                ctx.save();
+                
+                // 计算位置 (将 DOM 坐标转换为 Canvas 高清坐标)
+                // 注意：DOM 中的 x/y 是左上角，我们需要加上宽度的一半来定位中心，或者直接用左上角绘图
+                // 移动端卡片宽度设定为 40vw (约 150px-160px), 我们取 DOM 实际宽度
+                const rect = p.el.getBoundingClientRect();
+                // 计算相对于画布的坐标 (需要处理滚动偏移，虽然这里 body overflow hidden)
+                const x = (p.x + rect.width / 2) * scale; 
+                const y = (p.y + rect.height / 2) * scale; 
+
+                ctx.translate(x, y);
+                ctx.rotate(p.rot * Math.PI / 180);
+
+                // 绘制阴影
+                ctx.shadowColor = "rgba(0,0,0,0.15)";
+                ctx.shadowBlur = 40;
+                ctx.shadowOffsetY = 15;
+
+                // 绘制相纸底色 (支持彩色边框!)
+                const cardW = rect.width * scale;
+                const cardH = rect.height * scale;
+                
+                // 解析边框颜色
+                ctx.fillStyle = p.color || "#ffffff"; 
+                ctx.fillRect(-cardW/2, -cardH/2, cardW, cardH);
+                
+                // 清除阴影 (内容不需要)
+                ctx.shadowColor = "transparent";
+
+                // 绘制照片内容
+                // 拍立得内边距比例约为 8px (在 160px 宽时) -> 5%
+                const padding = cardW * 0.06;
+                const imgSize = cardW - (padding * 2);
+                const imgY = -cardH/2 + padding;
+                
+                // 绘制灰色底图
+                ctx.fillStyle = "#eee";
+                ctx.fillRect(-imgSize/2, imgY, imgSize, imgSize);
+                
+                // 绘制实际照片
+                ctx.drawImage(p.cvs, -imgSize/2, imgY, imgSize, imgSize);
+
+                // 绘制底部文字
+                ctx.fillStyle = "#666";
+                // 计算字体大小 (根据比例)
+                const fontSize = cardW * 0.08; 
+                ctx.font = `${fontSize}px 'Gloria Hallelujah', sans-serif`;
+                ctx.textAlign = "center";
+                
+                // 获取文字内容
+                const text = p.el.querySelector('div:last-child').innerText;
+                // 文字位置：照片下方居中
+                const textY = imgY + imgSize + fontSize + (padding * 0.5);
+                ctx.fillText(text, 0, textY);
+
+                ctx.restore();
+            });
+
+            // 4. 绘制水印
+            ctx.fillStyle = "rgba(0,0,0,0.2)";
+            ctx.font = `bold ${24 * scale}px 'Quicksand', sans-serif`;
+            ctx.textAlign = "right";
+            ctx.fillText("Created with Instax Magic", w - (40 * scale), h - (40 * scale));
+
+            // 5. 导出图片并下载
+            cvs.toBlob(blob => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Instax_Moment_${Date.now()}.jpg`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                
+                // 隐藏加载动画
+                loadingToast.classList.remove('loading-active');
+            }, 'image/jpeg', 0.92); // 0.92 质量，平衡体积与画质
+        }
 
     </script>
 </body>
