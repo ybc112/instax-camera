@@ -2,607 +2,503 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <!-- 视口设置：适配刘海屏，禁止缩放，模拟原生APP体验 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#fffbf0">
-    <meta name="description" content="奶油质感拍立得相机 - 拍照、滤镜、装饰贴纸">
+    <meta name="format-detection" content="telephone=no">
     <title>Creamy Instax Cam</title>
-    
-    <!-- PWA Manifest -->
-    <link rel="manifest" href="/manifest.json">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-    <link rel="apple-touch-icon" href="/icon-192.png">
-    
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 引入手写字体和可爱圆体 -->
-    <link href="https://fonts.googleapis.com/css2?family=Gloria+Hallelujah&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Gloria+Hallelujah&family=Quicksand:wght@500;700&family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
     <style>
         /* --- 1. 基础环境 --- */
         :root {
             --safe-top: env(safe-area-inset-top, 20px);
             --safe-bottom: env(safe-area-inset-bottom, 20px);
-            --cream-bg: #fdfcf8;
-            --cream-shadow: #e6e0d0;
         }
         
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
         body {
-            background-color: #fcfaf5;
-            /* 细腻的纹理背景，更有质感 */
-            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23e8e4d9' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            background-color: #fdfcf8;
+            /* 更加细腻的纸纹，减少视觉干扰 */
+            background-image: 
+                radial-gradient(#e6e0d2 1px, transparent 1px),
+                url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+            background-size: 20px 20px, 100px 100%;
             overflow: hidden;
             touch-action: none;
             font-family: 'Quicksand', sans-serif;
-            -webkit-tap-highlight-color: transparent;
             user-select: none;
+            color: #5a5a5a;
         }
 
-        /* --- 2. 超拟真相机 (CSS 3D Art) --- */
-        .camera-rig {
-            transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.2); /* 更有弹性的动画 */
-            transform-origin: bottom center;
-            filter: drop-shadow(0 30px 50px rgba(196, 184, 165, 0.4));
-        }
+        /* --- 2. UI 组件 --- */
+        .top-bar-layer { z-index: 110; }
 
-        /* 2.1 机身：液态奶油质感 */
-        .instax-body {
-            /* 柔和的渐变，模拟磨砂塑料漫反射 */
-            background: linear-gradient(145deg, #fffbf0 0%, #f2ebd9 100%);
-            border-radius: 56px;
-            box-shadow: 
-                inset 4px 4px 15px rgba(255,255,255,0.9), /* 顶部高光 */
-                inset -8px -8px 20px rgba(214, 204, 184, 0.4), /* 底部内阴影 */
-                0 10px 20px rgba(0,0,0,0.02); /* 层次感 */
-            position: relative;
-        }
-
-        /* 2.2 镜头基座：像甜甜圈一样隆起 */
-        .lens-mount {
-            background: linear-gradient(145deg, #f5eee0, #ebe3cf);
-            border-radius: 50%;
-            box-shadow: 
-                5px 10px 25px rgba(189, 179, 157, 0.4), /* 外部投影 */
-                inset 2px 2px 5px rgba(255,255,255,0.8),
-                inset -2px -2px 8px rgba(0,0,0,0.05);
-        }
-
-        /* 2.3 银色金属环 (关键优化：丝滑拉丝质感) */
-        .lens-silver-ring {
-            /* 使用 conic-gradient 模拟金属光泽反射，去除了锯齿 */
-            background: conic-gradient(
-                from 0deg,
-                #dcdcdc 0%, #ffffff 15%, #dcdcdc 30%, #b8b8b8 45%, 
-                #e8e8e8 60%, #ffffff 75%, #b8b8b8 90%, #dcdcdc 100%
-            );
-            box-shadow: 
-                0 4px 10px rgba(0,0,0,0.15),
-                inset 0 1px 2px rgba(255,255,255,0.8);
-            border: 1px solid rgba(255,255,255,0.2);
-        }
-
-        /* 2.4 莫兰迪粉装饰圈 */
-        .lens-pink-accent {
-            background: #f2dcdb; /* 更加温柔的豆沙粉 */
-            box-shadow: inset 3px 3px 6px rgba(166, 124, 124, 0.1);
-        }
-
-        /* 2.5 镜头深渊与反光 */
-        .lens-glass-hole {
-            background: #151515;
-            box-shadow: inset 0 5px 15px rgba(0,0,0,0.9);
-            overflow: hidden;
-            position: relative;
-        }
-        /* 弧形高光 */
-        .glass-reflection {
-            background: linear-gradient(120deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0) 70%);
-            pointer-events: none;
-        }
-
-        /* 2.6 闪光灯 (菲涅尔透镜细节) */
-        .flash-unit {
-            background: #e6eeff;
-            /* 精细的纹理模拟 */
-            background-image: repeating-linear-gradient(90deg, transparent 0, transparent 2px, rgba(255,255,255,0.6) 2px, rgba(255,255,255,0.6) 4px);
-            border: 2px solid #dbeafe;
-            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
-        }
-
-        /* 2.7 快门按钮 (立体果冻感) */
-        .shutter-btn-3d {
-            background: radial-gradient(circle at 30% 30%, #fffbf5, #e8dec0);
-            box-shadow: 
-                0 8px 15px rgba(189, 179, 157, 0.4),
-                inset 0 2px 4px rgba(255,255,255,1);
-            transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .shutter-btn-3d:active {
-            transform: scale(0.92) translateY(2px);
-            box-shadow: 0 2px 5px rgba(189, 179, 157, 0.4);
-        }
-
-        /* --- 3. 拍立得相纸与贴纸 --- */
-        .polaroid-card {
-            background: white;
-            padding: 12px 12px 45px 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-            transition: transform 0.1s;
-            will-change: transform, left, top;
-            position: absolute;
-            /* 微微的纸张纹理 */
-            background-image: linear-gradient(to bottom, #fff, #fafafa);
-        }
-        .polaroid-card.dragging {
-            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
-            z-index: 9999 !important;
-            transform: scale(1.08) !important;
-        }
-        .polaroid-img-box {
-            background: #eee;
-            overflow: hidden;
-            position: relative;
-        }
-        .polaroid-canvas {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            filter: brightness(5) grayscale(1) blur(8px); /* 初始曝光过度 */
-            transition: filter 6s ease-out;
-        }
-        .polaroid-canvas.developed {
-            filter: brightness(1) grayscale(0) blur(0);
-        }
-        
-        /* 装饰贴纸 */
-        .sticker {
-            position: absolute;
-            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1));
-            pointer-events: none;
-            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-            transform: scale(0);
-        }
-        @keyframes popIn { to { transform: scale(1) rotate(var(--r)); } }
-
-        /* --- 4. UI 组件 --- */
         .glass-btn {
-            background: rgba(255, 255, 255, 0.7);
+            background: rgba(255, 255, 255, 0.65);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255,255,255,0.6);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border: 1px solid rgba(255,255,255,0.7);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
             color: #555;
-            transition: all 0.2s;
+            transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            cursor: pointer;
         }
         .glass-btn:active {
-            background: rgba(255,255,255,0.95);
-            transform: scale(0.95);
+            background: rgba(255,255,255,0.9);
+            transform: scale(0.92);
+        }
+        
+        /* 滤镜选中态 */
+        .filter-active {
+            transform: scale(1.25);
+            box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 4px 10px rgba(0,0,0,0.15);
+            z-index: 10;
+            border-color: white;
         }
 
+        /* --- 3. 相机组件 (核心优化点：响应式尺寸) --- */
+        .camera-rig {
+            transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.1);
+            transform-origin: bottom center;
+            filter: drop-shadow(0 20px 40px rgba(163, 152, 132, 0.4));
+            z-index: 100;
+            /* 关键：宽度自适应，最大不超过340px，最小保证能看清 */
+            width: 85vw; 
+            max-width: 340px;
+        }
+
+        /* 机身：使用 aspect-ratio 保持正方形 */
+        .instax-body {
+            width: 100%;
+            aspect-ratio: 1/1;
+            background: linear-gradient(165deg, #fffef9 0%, #f4efdc 100%);
+            border-radius: 16%; /* 相对圆角 */
+            box-shadow: inset 4px 4px 12px rgba(255,255,255,0.95), inset -6px -6px 18px rgba(209, 200, 180, 0.25), 0 12px 24px rgba(0,0,0,0.04);
+            position: relative;
+        }
+
+        /* 镜头：使用百分比定位和大小 */
+        .lens-mount {
+            width: 76%; height: 76%; /* 相对机身大小 */
+            background: linear-gradient(145deg, #fdf8eb, #ece3cd);
+            border-radius: 50%;
+            box-shadow: 8px 12px 25px rgba(184, 174, 153, 0.3), inset 2px 2px 6px rgba(255,255,255,0.9), inset -2px -2px 8px rgba(0,0,0,0.06);
+        }
+        .lens-silver-ring {
+            width: 85%; height: 85%;
+            background: conic-gradient(from 45deg, #e6e6e6 0%, #ffffff 15%, #dddddd 30%, #bbbbbb 45%, #f0f0f0 60%, #ffffff 75%, #bbbbbb 90%, #e6e6e6 100%);
+            box-shadow: 0 5px 12px rgba(0,0,0,0.15), inset 0 1px 3px rgba(255,255,255,0.95);
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 50%;
+        }
+        .lens-pink-accent { width: 78%; height: 78%; background: #fcecec; box-shadow: inset 2px 2px 6px rgba(180, 130, 130, 0.08); border-radius: 50%; }
+        .lens-glass-hole { width: 76%; height: 76%; background: #121212; box-shadow: inset 0 4px 15px rgba(0,0,0,0.95); overflow: hidden; position: relative; border-radius: 50%; border: 3px solid #111; }
+        .glass-reflection { background: linear-gradient(125deg, rgba(255,255,255,0) 35%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0) 65%); pointer-events: none; }
+        
+        /* 实时滤镜叠加层 */
+        #filter-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; mix-blend-mode: overlay; opacity: 0.3;
+            background-color: transparent; transition: background-color 0.2s;
+        }
+
+        /* 细节元素百分比定位 */
+        .flash-unit { 
+            position: absolute; top: 8%; left: 8%; width: 18%; height: 12%;
+            background: #edf4ff; border-radius: 12px;
+            background-image: repeating-linear-gradient(90deg, transparent 0, transparent 2px, rgba(255,255,255,0.8) 2px, rgba(255,255,255,0.8) 4px); border: 2px solid #e3edff; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); 
+        }
+        
+        /* 实体快门按钮 */
+        .shutter-btn-3d {
+            width: 100%; height: 100%;
+            background: radial-gradient(circle at 35% 35%, #fffefa, #e8dfc3);
+            box-shadow: 0 6px 12px rgba(189, 179, 157, 0.3), inset 0 2px 6px rgba(255,255,255,1);
+            transition: transform 0.1s cubic-bezier(0.3, 1.5, 0.5, 1);
+            border-radius: 50%; border: 2px solid rgba(255,255,255,0.4);
+        }
+
+        /* --- 4. 调色盘滑块 --- */
+        .color-picker-container {
+            width: 0; overflow: hidden; transition: width 0.3s ease;
+            display: flex; align-items: center;
+        }
+        .color-picker-container.active { width: 120px; margin-left: 10px; }
+        
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 14px; width: 14px; border-radius: 50%;
+            background: #fff; border: 1px solid rgba(0,0,0,0.1); box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            margin-top: -5px; cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; cursor: pointer; border-radius: 2px;
+            background: linear-gradient(to right, #ff9a9e, #fad0c4, #a18cd1, #8fd3f4, #f6d365);
+        }
+
+        /* --- 5. 照片 --- */
+        .polaroid-card {
+            background: white; padding: 8px 8px 35px 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            transition: transform 0.15s; will-change: transform, left, top; position: absolute;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+        }
+        .polaroid-card.dragging { box-shadow: 0 25px 50px rgba(0,0,0,0.2); z-index: 9999 !important; transform: scale(1.1) !important; cursor: grabbing; }
+        .polaroid-img-box { background: #eee; overflow: hidden; position: relative; width: 100%; aspect-ratio: 1/1; }
+        .polaroid-canvas { width: 100%; height: 100%; object-fit: cover; filter: brightness(4) grayscale(1) blur(8px); transition: filter 6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        .polaroid-canvas.developed { filter: brightness(1) grayscale(0) blur(0); }
+
+        /* 辅助动画 */
+        .loading-overlay {
+            position: fixed; inset: 0; background: rgba(253, 252, 248, 0.85);
+            backdrop-filter: blur(8px); z-index: 9999; display: flex; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        .loading-active { opacity: 1; pointer-events: auto; }
+        @keyframes floatTip {
+            0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+            50% { transform: translate(-50%, -50%) translateY(-6px); }
+        }
     </style>
 </head>
 <body>
 
     <!-- 顶部安全区 -->
-    <div class="fixed top-0 left-0 w-full h-[var(--safe-top)] z-50"></div>
+    <div class="fixed top-0 left-0 w-full h-[var(--safe-top)] z-50 bg-transparent pointer-events-none"></div>
 
-    <!-- 顶部控制栏 -->
-    <div class="fixed top-[calc(var(--safe-top)+10px)] left-0 w-full px-5 z-40 flex justify-between items-center pointer-events-none">
-        <div class="pointer-events-auto flex items-center gap-2">
-            <span class="text-xl">✨</span>
-            <h1 class="text-lg text-gray-600 font-bold tracking-wide opacity-80">Instax Magic</h1>
+    <!-- 顶部控制栏 (紧凑布局) -->
+    <div class="top-bar-layer fixed top-[calc(var(--safe-top)+10px)] left-0 w-full px-4 flex justify-between items-center pointer-events-none">
+        <!-- Logo -->
+        <div class="pointer-events-auto flex items-center gap-1.5 bg-white/60 px-3 py-1.5 rounded-full backdrop-blur-md border border-white/40 shadow-sm">
+            <span class="text-base animate-pulse">✨</span>
+            <h1 class="text-xs text-gray-600 font-bold tracking-wide opacity-90 font-['Fredoka']">Instax</h1>
         </div>
         
-        <div class="flex gap-3 pointer-events-auto">
-            <!-- 翻转镜头 -->
-            <button id="flip-btn" class="glass-btn w-10 h-10 rounded-full flex items-center justify-center">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <!-- 按钮区 -->
+        <div class="flex gap-2 pointer-events-auto">
+            <button id="flip-btn" class="glass-btn w-9 h-9 rounded-full flex items-center justify-center" title="Flip">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
             </button>
-            <!-- 收起/展开 -->
-            <button id="toggle-btn" class="glass-btn w-10 h-10 rounded-full flex items-center justify-center">
-                <svg id="toggle-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            
+            <button id="toggle-btn" class="glass-btn w-9 h-9 rounded-full flex items-center justify-center" title="Hide">
+                <svg id="toggle-icon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                 </svg>
             </button>
-            <!-- 保存 -->
-            <button id="save-btn" class="glass-btn px-4 h-10 rounded-full font-bold text-xs flex items-center gap-1 bg-white/80">
-                💾 SAVE
+            
+            <button id="save-btn" class="glass-btn px-4 h-9 rounded-full font-bold text-[10px] flex items-center gap-1.5 text-gray-600 tracking-wide">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 opacity-70" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+                SAVE
             </button>
         </div>
     </div>
 
-    <!-- 柔光补光灯 (替代刺眼白屏) -->
-    <div id="soft-flash" class="fixed inset-0 bg-pink-100/40 z-50 opacity-0 pointer-events-none mix-blend-plus-lighter transition-opacity duration-200"></div>
+    <!-- 柔光补光灯 -->
+    <div id="soft-flash" class="fixed inset-0 bg-rose-100/40 z-[120] opacity-0 pointer-events-none mix-blend-screen transition-opacity duration-300"></div>
+
+    <!-- Loading -->
+    <div id="loading-toast" class="loading-overlay flex-col">
+        <div class="w-10 h-10 border-4 border-pink-100 border-t-pink-400 rounded-full animate-spin mb-4"></div>
+        <div class="text-gray-500 font-bold font-['Quicksand'] tracking-widest text-xs">PROCESSING...</div>
+    </div>
 
     <!-- 照片墙画布 -->
-    <div id="canvas-area" class="absolute inset-0 w-full h-full z-0 overflow-hidden touch-none bg-transparent">
-        <!-- 引导提示 -->
-        <div id="tip" class="absolute top-[40%] left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center opacity-40 pointer-events-none select-none">
-            <div class="text-5xl mb-3 animate-bounce">👇</div>
-            <p class="text-sm text-gray-500 font-sans tracking-widest">TAP TO SNAP</p>
+    <div id="canvas-area" class="absolute inset-0 w-full h-full z-0 overflow-hidden touch-none">
+        <!-- 提示语上移到顶部区域，避免遮挡 -->
+        <div id="tip" class="absolute top-[18%] left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center opacity-60 pointer-events-none select-none" style="animation: floatTip 3s ease-in-out infinite;">
+            <div class="text-4xl mb-2 opacity-80">📷</div>
+            <p class="text-[10px] text-gray-400 font-['Fredoka'] tracking-[0.2em] uppercase font-bold">Tap shutter button</p>
         </div>
     </div>
 
-    <!-- === 相机主体 (Bottom Sheet) === -->
-    <div id="camera-rig" class="camera-rig fixed bottom-[calc(var(--safe-bottom)+20px)] left-1/2 -translate-x-1/2 z-30 select-none touch-none">
+    <!-- === 相机组件 === -->
+    <div id="camera-rig" class="camera-rig fixed bottom-[calc(var(--safe-bottom)+30px)] left-1/2 -translate-x-1/2 select-none touch-none">
         
-        <!-- 滤镜胶囊 -->
-        <div id="filter-bar" class="absolute -top-16 left-1/2 transform -translate-x-1/2 flex items-center gap-4 bg-white/60 px-5 py-2.5 rounded-full shadow-sm backdrop-blur-md border border-white/40 z-50 transition-opacity">
-            <button onclick="setFilter('sweet')" class="w-8 h-8 rounded-full bg-[#ffdde1] border-2 border-white shadow-sm ring-2 ring-transparent focus:ring-[#ffdde1] transition-transform scale-110 filter-btn" title="Sweet"></button>
-            <button onclick="setFilter('cool')" class="w-8 h-8 rounded-full bg-[#c2e9fb] border-2 border-white shadow-sm ring-2 ring-transparent focus:ring-[#c2e9fb] transition-transform filter-btn" title="Cool"></button>
-            <button onclick="setFilter('mono')" class="w-8 h-8 rounded-full bg-[#e0e0e0] border-2 border-white shadow-sm ring-2 ring-transparent focus:ring-gray-400 transition-transform filter-btn" title="B&W"></button>
+        <!-- 滤镜栏 -->
+        <div id="filter-bar" class="absolute -top-14 left-1/2 transform -translate-x-1/2 flex items-center bg-white/70 px-3 py-2 rounded-full shadow-lg backdrop-blur-md border border-white/40 z-50 transition-all duration-300">
+            <div class="flex gap-2.5">
+                <button id="f-sweet" class="w-6 h-6 rounded-full bg-[#ffdde1] border border-white shadow-sm transition-transform filter-btn filter-active" title="Sweet"></button>
+                <button id="f-cool" class="w-6 h-6 rounded-full bg-[#c2e9fb] border border-white shadow-sm transition-transform filter-btn" title="Cool"></button>
+                <button id="f-mono" class="w-6 h-6 rounded-full bg-[#e0e0e0] border border-white shadow-sm transition-transform filter-btn" title="B&W"></button>
+            </div>
+            <div class="w-px h-3 bg-gray-300 mx-2.5"></div>
+            <button id="f-custom" class="w-6 h-6 rounded-full bg-gradient-to-tr from-pink-300 via-purple-300 to-indigo-300 border border-white shadow-sm transition-transform filter-btn relative flex items-center justify-center">
+                <span class="text-[8px] text-white drop-shadow-md">🌈</span>
+            </button>
+            <div id="slider-container" class="color-picker-container">
+                <input type="range" id="hue-slider" min="0" max="360" value="0" step="1">
+            </div>
         </div>
 
-        <!-- 机身 (340px 宽，更加圆润饱满) -->
-        <div class="relative w-[340px] h-[340px] instax-body">
-            
-            <!-- 左上：闪光灯 -->
-            <div class="absolute top-9 left-9 w-18 h-12 flash-unit rounded-xl overflow-hidden flex items-center justify-center">
-                <div class="w-full h-1/2 bg-white/40 blur-md"></div>
+        <!-- 机身 (流体响应式) -->
+        <div class="instax-body">
+            <!-- 顶部组件 -->
+            <div class="absolute top-[8%] left-[45%] transform -translate-x-1/2 flex gap-2 opacity-70">
+                <div class="w-2 h-2 bg-[#222] rounded-full shadow-inner"></div>
+                <div class="w-1.5 h-1.5 bg-[#222] rounded-full shadow-inner mt-0.5"></div>
             </div>
-
-            <!-- 中间：传感器孔 -->
-            <div class="absolute top-11 left-[145px] flex gap-3 opacity-70">
-                <div class="w-3 h-3 bg-[#333] rounded-full shadow-inner"></div>
-                <div class="w-2 h-2 bg-[#333] rounded-full shadow-inner mt-1"></div>
-            </div>
-
-            <!-- 右上：取景器 -->
-            <div class="absolute top-9 right-9 w-14 h-14 bg-[#1a1a1a] rounded-full border-4 border-[#2a2a2a] shadow-lg flex items-center justify-center overflow-hidden">
-                <div class="w-6 h-6 bg-[#000] rounded-full shadow-inner relative">
-                    <div class="absolute top-1 right-2 w-2 h-2 bg-white opacity-50 rounded-full blur-[1px]"></div>
+            <div class="absolute top-[8%] right-[8%] w-[14%] h-[14%] bg-[#1c1c1c] rounded-full border-2 border-[#2d2d2d] shadow-md flex items-center justify-center overflow-hidden">
+                <div class="w-[40%] h-[40%] bg-black rounded-full shadow-inner relative">
+                    <div class="absolute top-[20%] right-[20%] w-[30%] h-[30%] bg-white opacity-60 rounded-full blur-[0.5px]"></div>
                 </div>
             </div>
-
-            <!-- 核心：镜头组 -->
-            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[260px] h-[260px] lens-mount flex items-center justify-center">
-                <!-- 银环 -->
-                <div class="w-[220px] h-[220px] lens-silver-ring rounded-full flex items-center justify-center">
-                    <!-- 粉环 -->
-                    <div class="w-[170px] h-[170px] lens-pink-accent rounded-full flex items-center justify-center shadow-inner">
-                        <!-- 黑洞 -->
-                        <div class="w-[130px] h-[130px] lens-glass-hole rounded-full flex items-center justify-center border-4 border-[#111]">
-                            <!-- 视频预览 (圆形) -->
-                            <video id="video-feed" class="w-full h-full object-cover transform -scale-x-100 opacity-90" autoplay playsinline muted></video>
-                            <!-- 反光层 -->
-                            <div class="absolute inset-0 glass-reflection z-10"></div>
+            
+            <!-- 镜头 -->
+            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full h-full flex items-center justify-center">
+                <div class="lens-mount flex items-center justify-center">
+                    <div class="lens-silver-ring flex items-center justify-center">
+                        <div class="lens-pink-accent flex items-center justify-center shadow-inner">
+                            <div class="lens-glass-hole flex items-center justify-center relative">
+                                <video id="video-feed" class="w-full h-full object-cover transform -scale-x-100 opacity-90" autoplay playsinline muted></video>
+                                <div id="filter-overlay"></div>
+                                <div class="absolute inset-0 glass-reflection z-20"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- 左下：快门按钮 (加大触控区) -->
-            <div id="shutter-touch-area" class="absolute bottom-[55px] left-[35px] w-24 h-24 flex items-center justify-center z-50 cursor-pointer -ml-2">
-                <div id="shutter-btn" class="w-16 h-16 shutter-btn-3d rounded-full border-2 border-white/50"></div>
+            <!-- 快门 (百分比定位) -->
+            <div id="shutter-touch-area" class="absolute bottom-[12%] left-[8%] w-[22%] h-[22%] flex items-center justify-center z-50 cursor-pointer">
+                <div id="shutter-btn" class="shutter-btn-3d"></div>
             </div>
-
+            
             <!-- Logo -->
-            <div class="absolute bottom-6 w-full text-center pointer-events-none opacity-30">
-                <span class="text-xs font-bold tracking-[0.4em] text-gray-500">INSTAX MINI</span>
+            <div class="absolute bottom-[6%] w-full text-center pointer-events-none opacity-30">
+                <span class="text-[8px] font-bold tracking-[0.3em] text-gray-500 font-sans">INSTAX</span>
             </div>
 
-            <!-- 挂绳扣 -->
-            <div class="absolute top-1/2 -left-1 w-1.5 h-10 bg-gray-300 rounded-l-md border border-gray-400/50"></div>
-            <div class="absolute top-1/2 -right-1 w-1.5 h-10 bg-gray-300 rounded-r-md border border-gray-400/50"></div>
-
-            <!-- 出纸口 (隐藏) -->
-            <div id="paper-slot" class="absolute -top-3 left-1/2 transform -translate-x-1/2 w-28 h-2"></div>
+            <!-- 装饰 -->
+            <div class="absolute top-1/2 -left-0.5 w-1 h-8 bg-[#d6d3cc] rounded-l-md border border-gray-400/20"></div>
+            <div class="absolute top-1/2 -right-0.5 w-1 h-8 bg-[#d6d3cc] rounded-r-md border border-gray-400/20"></div>
+            
+            <!-- 出纸口 -->
+            <div id="paper-slot" class="absolute -top-1.5 left-1/2 transform -translate-x-1/2 w-[35%] h-1.5"></div>
+            <div class="flash-unit">
+                <div class="w-full h-1/2 bg-white/40 blur-md"></div>
+            </div>
         </div>
     </div>
 
     <script>
-        /* --- Logic Core --- */
-        const state = {
-            filter: 'sweet',
-            facingMode: 'user',
-            isCamOpen: true,
-            photos: [],
-            zIndex: 100
-        };
-
+        const state = { filter: 'sweet', customHue: 0, facingMode: 'user', isCamOpen: true, photos: [], zIndex: 100, audioEnabled: false };
         const video = document.getElementById('video-feed');
         const cameraRig = document.getElementById('camera-rig');
         const photoWall = document.getElementById('canvas-area');
         const paperSlot = document.getElementById('paper-slot');
+        const loadingToast = document.getElementById('loading-toast');
+        const tip = document.getElementById('tip');
+        const filterOverlay = document.getElementById('filter-overlay');
 
-        // 1. 音效系统 (Web Audio API)
+        /* 音效 (Cute Version) */
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        
+        const unlockAudio = () => { if (!state.audioEnabled && audioCtx.state === 'suspended') audioCtx.resume().then(() => state.audioEnabled = true); };
+        document.body.addEventListener('touchstart', unlockAudio, {once:true});
+        document.body.addEventListener('click', unlockAudio, {once:true});
+
         function playSound(type) {
             if (audioCtx.state === 'suspended') audioCtx.resume();
             const t = audioCtx.currentTime;
-
             if (type === 'shutter') {
-                // 清脆的机械快门声
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'square';
-                osc.frequency.setValueAtTime(800, t);
-                osc.frequency.exponentialRampToValueAtTime(100, t + 0.05);
-                gain.gain.setValueAtTime(0.1, t);
-                gain.gain.exponentialRampToValueAtTime(0.01, t + 0.05);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(t);
-                osc.stop(t + 0.1);
-            } else if (type === 'motor') {
-                // 出纸马达声 (白噪音 + 低通滤波)
-                const bufferSize = audioCtx.sampleRate * 1.2; // 1.2秒
-                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-                const data = buffer.getChannelData(0);
-                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-
-                const noise = audioCtx.createBufferSource();
-                noise.buffer = buffer;
-                const filter = audioCtx.createBiquadFilter();
-                filter.type = 'lowpass';
-                filter.frequency.value = 400;
-                const gain = audioCtx.createGain();
+                const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(1500, t); osc.frequency.exponentialRampToValueAtTime(100, t+0.1);
+                g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.01, t+0.1);
+                osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t+0.1);
                 
-                // 声音淡入淡出
-                gain.gain.setValueAtTime(0, t);
-                gain.gain.linearRampToValueAtTime(0.1, t + 0.1);
-                gain.gain.linearRampToValueAtTime(0, t + 1.2);
-
-                noise.connect(filter);
-                filter.connect(gain);
-                gain.connect(audioCtx.destination);
-                noise.start(t);
+                const b = audioCtx.createBuffer(1, audioCtx.sampleRate*0.05, audioCtx.sampleRate);
+                const d = b.getChannelData(0); for(let i=0;i<b.length;i++) d[i]=Math.random()*2-1;
+                const n = audioCtx.createBufferSource(); n.buffer=b; 
+                const nf = audioCtx.createBiquadFilter(); nf.type='highpass'; nf.frequency.value=2000;
+                const ng = audioCtx.createGain(); ng.gain.value=0.2;
+                n.connect(nf); nf.connect(ng); ng.connect(audioCtx.destination); n.start(t);
+            } else if (type === 'motor') {
+                const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(200, t); osc.frequency.linearRampToValueAtTime(300, t+1.0);
+                g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t+0.1); g.gain.linearRampToValueAtTime(0, t+1.0);
+                osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t+1.0);
+            } else if (type === 'pop') {
+                const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                osc.frequency.setValueAtTime(600, t); osc.frequency.exponentialRampToValueAtTime(1200, t+0.1);
+                g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.1);
+                osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t+0.1);
             }
         }
 
-        // 2. 摄像头初始化
+        /* Camera */
         async function initCamera() {
             try {
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    video: {
-                        facingMode: state.facingMode,
-                        width: { ideal: 720 },
-                        height: { ideal: 720 }
-                    },
-                    audio: false
-                });
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: state.facingMode, width: {ideal:720}, height: {ideal:720} }, audio: false });
                 video.srcObject = stream;
-            } catch (e) {
-                console.error("Camera Fail", e);
-            }
+            } catch (e) { console.error(e); }
         }
         initCamera();
 
-        // 翻转镜头
-        document.getElementById('flip-btn').addEventListener('click', () => {
-            state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
-            initCamera();
-            // 翻转后不需要镜像
-            video.style.transform = state.facingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
-        });
+        /* Color System */
+        document.getElementById('f-sweet').onclick = () => applyFilter('sweet');
+        document.getElementById('f-cool').onclick = () => applyFilter('cool');
+        document.getElementById('f-mono').onclick = () => applyFilter('mono');
+        const customBtn = document.getElementById('f-custom');
+        const sliderContainer = document.getElementById('slider-container');
+        const hueSlider = document.getElementById('hue-slider');
 
-        // 3. 拍照主逻辑
-        const shutterBtn = document.getElementById('shutter-touch-area');
-        
-        const handleShutter = (e) => {
-            e.preventDefault();
-            
-            // 触感反馈
-            if(navigator.vibrate) navigator.vibrate(40);
-            
-            // 播放音效
-            playSound('shutter');
-            setTimeout(() => playSound('motor'), 100);
-
-            // 柔光闪烁
-            const flash = document.getElementById('soft-flash');
-            flash.style.opacity = 1;
-            setTimeout(() => flash.style.opacity = 0, 300);
-            
-            document.getElementById('tip').style.display = 'none';
-            
-            // 按钮动画
-            const btnInner = document.getElementById('shutter-btn');
-            btnInner.style.transform = "scale(0.9)";
-            setTimeout(() => btnInner.style.transform = "scale(1)", 150);
-
-            capturePhoto();
+        customBtn.onclick = () => {
+            playSound('pop');
+            if (state.filter === 'custom') { sliderContainer.classList.add('active'); } 
+            else { applyFilter('custom'); sliderContainer.classList.add('active'); }
         };
+        hueSlider.addEventListener('input', (e) => { state.customHue = e.target.value; updatePreviewColor(); });
 
-        shutterBtn.addEventListener('touchstart', handleShutter, {passive: false});
-        shutterBtn.addEventListener('mousedown', handleShutter);
-
-        // 4. 照片生成与装饰
-        function capturePhoto() {
-            const canvas = document.createElement('canvas');
-            canvas.width = 800; canvas.height = 800;
-            const ctx = canvas.getContext('2d');
-
-            // 镜像处理
-            if (state.facingMode === 'user') {
-                ctx.translate(800, 0);
-                ctx.scale(-1, 1);
-            }
-
-            // 裁剪绘制
-            const vw = video.videoWidth;
-            const vh = video.videoHeight;
-            const min = Math.min(vw, vh);
-            const sx = (vw - min) / 2;
-            const sy = (vh - min) / 2;
-            ctx.drawImage(video, sx, sy, min, min, 0, 0, 800, 800);
-
-            // 滤镜处理 (Canvas 像素级)
-            ctx.globalCompositeOperation = 'overlay';
-            if(state.filter === 'sweet') {
-                ctx.fillStyle = 'rgba(255, 200, 210, 0.2)'; // 甜美粉
-                ctx.fillRect(0,0,800,800);
-            } else if(state.filter === 'cool') {
-                ctx.fillStyle = 'rgba(180, 220, 255, 0.2)'; // 清冷蓝
-                ctx.fillRect(0,0,800,800);
-            } else {
-                ctx.globalCompositeOperation = 'saturation';
-                ctx.fillStyle = '#000'; // 黑白
-                ctx.fillRect(0,0,800,800);
-            }
-
-            createPolaroidDOM(canvas);
+        function applyFilter(type) {
+            playSound('pop'); state.filter = type;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('filter-active'));
+            if(type === 'custom') customBtn.classList.add('filter-active');
+            else { sliderContainer.classList.remove('active'); document.getElementById(`f-${type}`).classList.add('filter-active'); }
+            updatePreviewColor();
         }
 
-        // 随机装饰素材库
-        const stickers = ['🌸', '✨', '💖', '🍓', '🧸', '🌈', '🍭', '🎀'];
-        const tapes = [
-            'linear-gradient(45deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%)',
-            'linear-gradient(120deg, #a1c4fd 0%, #c2e9fb 100%)',
-            'repeating-linear-gradient(45deg, #ffcc00 0, #ffcc00 10px, #fff 10px, #fff 20px)'
-        ];
+        function updatePreviewColor() {
+            let color = 'transparent', mix = 'overlay', vFilter = 'none';
+            if (state.filter === 'sweet') { color = 'rgba(255, 210, 220, 0.25)'; vFilter = 'contrast(0.9) brightness(1.05) saturate(1.1)'; }
+            else if (state.filter === 'cool') { color = 'rgba(200, 235, 255, 0.25)'; vFilter = 'contrast(0.9) brightness(1.1) hue-rotate(-10deg)'; }
+            else if (state.filter === 'mono') { mix = 'normal'; vFilter = 'grayscale(1) contrast(1.1)'; }
+            else if (state.filter === 'custom') { color = `hsla(${state.customHue}, 60%, 85%, 0.25)`; vFilter = 'contrast(0.95) brightness(1.05)'; }
+            filterOverlay.style.backgroundColor = color; filterOverlay.style.mixBlendMode = mix; video.style.filter = vFilter;
+        }
 
-        function createPolaroidDOM(sourceCanvas) {
-            const id = Date.now();
-            const card = document.createElement('div');
-            card.className = 'polaroid-card w-40';
+        /* Events */
+        document.getElementById('flip-btn').addEventListener('click', () => {
+            playSound('pop'); state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
+            video.style.transform = state.facingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)'; initCamera();
+        });
+
+        const toggleBtn = document.getElementById('toggle-btn');
+        const toggleIcon = document.getElementById('toggle-icon');
+        const filterBar = document.getElementById('filter-bar');
+        toggleBtn.addEventListener('click', () => {
+            playSound('pop'); state.isCamOpen = !state.isCamOpen;
+            if(state.isCamOpen) { cameraRig.style.transform = 'translate(-50%, 0)'; filterBar.style.opacity = 1; filterBar.style.pointerEvents = 'auto'; toggleIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />'; }
+            else { cameraRig.style.transform = 'translate(-50%, 120%)'; filterBar.style.opacity = 0; filterBar.style.pointerEvents = 'none'; toggleIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />'; }
+        });
+
+        document.getElementById('save-btn').addEventListener('click', async () => {
+            playSound('pop'); if (state.photos.length === 0) { alert("Snap a photo first! 📸"); return; }
+            loadingToast.classList.add('loading-active'); setTimeout(generateHighResWall, 50);
+        });
+
+        const shutterBtn = document.getElementById('shutter-touch-area');
+        const handleShutter = (e) => {
+            e.preventDefault(); e.stopPropagation();
+            if(navigator.vibrate) navigator.vibrate(40);
+            playSound('shutter'); setTimeout(() => playSound('motor'), 150);
+            const flash = document.getElementById('soft-flash'); flash.style.opacity = 1; setTimeout(() => flash.style.opacity = 0, 400);
+            if(tip) tip.style.opacity = 0;
+            const inner = document.getElementById('shutter-btn'); inner.style.transform = "scale(0.85)"; setTimeout(() => inner.style.transform = "scale(1)", 150);
+            captureAndRender();
+        };
+        shutterBtn.addEventListener('touchstart', handleShutter, {passive:false});
+        shutterBtn.addEventListener('mousedown', handleShutter);
+
+        function captureAndRender() {
+            const cvs = document.createElement('canvas'); const size = 800; cvs.width = size; cvs.height = size; const ctx = cvs.getContext('2d');
+            if (state.facingMode === 'user') { ctx.translate(size, 0); ctx.scale(-1, 1); }
+            const vw = video.videoWidth, vh = video.videoHeight, min = Math.min(vw, vh);
+            ctx.drawImage(video, (vw-min)/2, (vh-min)/2, min, min, 0, 0, size, size);
             
-            // 随机摆放角度
-            const rot = Math.random() * 16 - 8;
-            // 初始位置：出纸口
-            const slotRect = paperSlot.getBoundingClientRect();
-            const centerX = window.innerWidth / 2 - 80;
-            
-            card.style.left = centerX + 'px';
-            card.style.top = slotRect.top + 'px';
-            card.style.transform = `rotate(${rot}deg) scale(0.6)`;
-            card.style.zIndex = 10;
+            if (state.filter === 'mono') { ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#000'; ctx.fillRect(0,0,size,size); }
+            else {
+                ctx.globalCompositeOperation = 'overlay';
+                if (state.filter === 'custom') ctx.fillStyle = `hsla(${state.customHue}, 60%, 85%, 0.25)`;
+                else if (state.filter === 'sweet') ctx.fillStyle = 'rgba(255, 210, 220, 0.25)';
+                else if (state.filter === 'cool') ctx.fillStyle = 'rgba(200, 235, 255, 0.25)';
+                ctx.fillRect(0,0,size,size);
+            }
+            createImageBitmap(cvs).then(bitmap => createPolaroidDOM(bitmap));
+        }
 
-            // 照片内容
-            const imgBox = document.createElement('div');
-            imgBox.className = 'polaroid-img-box w-full aspect-square mb-2';
-            const showCanvas = document.createElement('canvas');
-            showCanvas.className = 'polaroid-canvas';
-            showCanvas.width = 400; showCanvas.height = 400;
-            showCanvas.getContext('2d').drawImage(sourceCanvas, 0, 0, 400, 400);
-            imgBox.appendChild(showCanvas);
-            card.appendChild(imgBox);
+        const stickers = ['🌸', '✨', '💖', '🍓', '🧸', '🌈', '🍭', '🎀', '💌'];
+        const moods = ["Sweet", "Vibe", "Chill", "Lovely", "Instax", "XOXO"];
 
-            // 随机装饰 (惊喜！)
-            if (Math.random() > 0.3) {
-                const sticker = document.createElement('div');
-                sticker.className = 'sticker text-2xl absolute z-20';
-                sticker.innerText = stickers[Math.floor(Math.random() * stickers.length)];
-                // 随机位置
-                sticker.style.top = Math.random() * 80 + '%';
-                sticker.style.left = Math.random() * 80 + '%';
-                sticker.style.setProperty('--r', (Math.random()*40-20)+'deg');
-                card.appendChild(sticker);
+        function createPolaroidDOM(bitmap) {
+            const id = Date.now(); const card = document.createElement('div'); card.className = 'polaroid-card w-32'; // 缩小卡片尺寸适配手机
+            const centerX = window.innerWidth/2 - 64; 
+            const startY = paperSlot.getBoundingClientRect().top;
+            const endY = Math.max(80, startY - 200);
+            const rot = Math.random()*14 - 7;
+
+            card.style.left = centerX + 'px'; card.style.top = startY + 'px';
+            card.style.transform = `rotate(${rot}deg) scale(0.8)`; card.style.zIndex = 10;
+
+            const imgBox = document.createElement('div'); imgBox.className = 'polaroid-img-box';
+            const dCvs = document.createElement('canvas'); dCvs.className = 'polaroid-canvas';
+            dCvs.width = 800; dCvs.height = 800; dCvs.getContext('2d').drawImage(bitmap, 0, 0);
+            imgBox.appendChild(dCvs); card.appendChild(imgBox);
+
+            const pData = { id, x: centerX, y: endY, rotation: rot, bitmap, stickers: [], text: '' };
+
+            if (Math.random() > 0.25) {
+                const sT = stickers[Math.floor(Math.random()*stickers.length)];
+                const sX = Math.random()*80+5; const sY = Math.random()*80+5; const sR = Math.random()*40-20;
+                const el = document.createElement('div'); el.innerText = sT;
+                el.style.cssText = `position:absolute; left:${sX}%; top:${sY}%; transform:rotate(${sR}deg); font-size:20px; pointer-events:none; z-index:20; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.1));`;
+                card.appendChild(el); pData.stickers.push({text:sT, x:sX, y:sY, r:sR});
             }
 
-            // 随机胶带 (右上角或左上角)
-            if (Math.random() > 0.5) {
-                const tape = document.createElement('div');
-                tape.className = 'absolute h-3 w-12 z-20 opacity-80 shadow-sm';
-                tape.style.background = tapes[Math.floor(Math.random() * tapes.length)];
-                tape.style.top = '-6px';
-                tape.style.left = Math.random() > 0.5 ? '20%' : '60%';
-                tape.style.transform = 'rotate(-5deg)';
-                card.appendChild(tape);
-            }
+            const txtDiv = document.createElement('div');
+            txtDiv.className = "text-center font-['Gloria_Hallelujah'] text-gray-500 text-[9px] mt-1.5 opacity-90";
+            txtDiv.innerText = `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2,'0')} • ${moods[Math.floor(Math.random()*moods.length)]}`;
+            card.appendChild(txtDiv); pData.text = txtDiv.innerText;
 
-            // 底部手写字
-            const txt = document.createElement('div');
-            txt.className = "text-center font-['Gloria_Hallelujah'] text-gray-500 text-xs opacity-90";
-            const h = new Date().getHours().toString().padStart(2,'0');
-            const m = new Date().getMinutes().toString().padStart(2,'0');
-            txt.innerText = `${h}:${m} • sweet day`;
-            card.appendChild(txt);
+            photoWall.appendChild(card); state.photos.push(pData);
 
-            photoWall.appendChild(card);
-            state.photos.push({ el: card, canvas: sourceCanvas });
-
-            // 弹出动画
             requestAnimationFrame(() => {
-                card.style.transition = "all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
-                card.style.top = (slotRect.top - 160) + 'px';
-                card.style.transform = `rotate(${rot}deg) scale(1)`;
-                
-                // 震动反馈出纸感
-                if(navigator.vibrate) {
-                    setTimeout(() => navigator.vibrate([30, 30, 30]), 200);
-                }
-
-                setTimeout(() => {
-                    showCanvas.classList.add('developed');
-                    initDrag(card);
-                }, 800);
+                card.style.transition = "all 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
+                card.style.top = endY + 'px'; card.style.transform = `rotate(${rot}deg) scale(1)`;
+                if(navigator.vibrate) setTimeout(() => navigator.vibrate([15,20]), 100);
+                setTimeout(() => { dCvs.classList.add('developed'); initDrag(card, pData); }, 800);
             });
         }
 
-        // 5. 拖拽与交互
-        function initDrag(el) {
-            let isDragging = false, startX, startY, initL, initT;
-
-            const start = (x, y) => {
-                isDragging = true;
-                state.zIndex++;
-                el.style.zIndex = state.zIndex;
-                el.classList.add('dragging');
-                el.style.transition = 'none';
-                startX = x; startY = y;
-                initL = el.offsetLeft;
-                initT = el.offsetTop;
-            };
-            const move = (x, y) => {
-                if(!isDragging) return;
-                el.style.left = (initL + x - startX) + 'px';
-                el.style.top = (initT + y - startY) + 'px';
-            };
-            const end = () => {
-                isDragging = false;
-                el.classList.remove('dragging');
-                el.style.transition = 'transform 0.2s';
-            };
-
-            el.addEventListener('touchstart', e => { e.preventDefault(); start(e.touches[0].clientX, e.touches[0].clientY); }, {passive:false});
-            el.addEventListener('touchmove', e => { e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); }, {passive:false});
+        function initDrag(el, dataRef) {
+            let isD = false, sX, sY, iL, iT;
+            const start = (x,y) => { isD=true; state.zIndex++; el.style.zIndex = state.zIndex; el.classList.add('dragging'); el.style.transition='none'; sX=x; sY=y; iL=el.offsetLeft; iT=el.offsetTop; };
+            const move = (x,y) => { if(!isD)return; el.style.left=(iL+x-sX)+'px'; el.style.top=(iT+y-sY)+'px'; };
+            const end = () => { if(!isD)return; isD=false; el.classList.remove('dragging'); el.style.transition='transform 0.2s'; dataRef.x=el.offsetLeft; dataRef.y=el.offsetTop; };
+            el.addEventListener('touchstart', e=>{e.preventDefault(); start(e.touches[0].clientX, e.touches[0].clientY)}, {passive:false});
+            el.addEventListener('touchmove', e=>{e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY)}, {passive:false});
             el.addEventListener('touchend', end);
-            
-            // PC 鼠标支持
-            el.addEventListener('mousedown', e => start(e.clientX, e.clientY));
-            window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
-            window.addEventListener('mouseup', end);
+            el.addEventListener('mousedown', e=>start(e.clientX, e.clientY));
+            window.addEventListener('mousemove', e=>move(e.clientX, e.clientY));
+            window.addEventListener('mouseup', end);    
         }
 
-        // 6. 界面控制
-        window.setFilter = (type) => {
-            state.filter = type;
-            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('scale-110'));
-            event.target.classList.add('scale-110');
+        function generateHighResWall() {
+            const scale = 2; const w = window.innerWidth * scale; const h = window.innerHeight * scale;
+            const cvs = document.createElement('canvas'); cvs.width = w; cvs.height = h; const ctx = cvs.getContext('2d');
+            ctx.fillStyle = "#fdfcf8"; ctx.fillRect(0, 0, w, h);
+            for(let i=0; i<5000; i++) { ctx.fillStyle = Math.random()>0.5 ? "rgba(200,190,180,0.1)" : "rgba(255,255,255,0.5)"; ctx.fillRect(Math.random()*w, Math.random()*h, 3, 3); }
             
-            if(type === 'sweet') video.style.filter = 'contrast(0.9) brightness(1.05) saturate(1.1)';
-            else if(type === 'cool') video.style.filter = 'contrast(0.9) brightness(1.1) hue-rotate(-10deg)';
-            else video.style.filter = 'grayscale(1) contrast(1.1)';
-        };
-        window.setFilter('sweet');
-
-        const toggleBtn = document.getElementById('toggle-btn');
-        toggleBtn.addEventListener('click', () => {
-            state.isCamOpen = !state.isCamOpen;
-            const icon = document.getElementById('toggle-icon');
-            const bar = document.getElementById('filter-bar');
-            
-            if(state.isCamOpen) {
-                cameraRig.style.transform = 'translate(-50%, 0)';
-                bar.style.opacity = 1;
-                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />';
-            } else {
-                cameraRig.style.transform = 'translate(-50%, 120%)';
-                bar.style.opacity = 0;
-                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />';
-            }
-        });
-
-        // 保存功能
-        document.getElementById('save-btn').addEventListener('click', () => {
-            // 简单提示
-            alert("长按或右键即可保存这一刻的美好~ (全屏保存功能开发中)");
-        });
-
+            state.photos.forEach(p => {
+                ctx.save();
+                // 这里的 64 是卡片宽度的一半 (w-32 = 8rem = 128px, half = 64)
+                const cx = (p.x + 64) * scale; const cy = (p.y + 80) * scale; 
+                ctx.translate(cx, cy); ctx.rotate(p.rotation * Math.PI / 180);
+                ctx.shadowColor = "rgba(0,0,0,0.1)"; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+                ctx.fillStyle = "#fff"; ctx.fillRect(-128, -160, 256, 320); // 卡片尺寸放大
+                ctx.shadowColor = "transparent";
+                ctx.drawImage(p.bitmap, -112, -144, 224, 224);
+                p.stickers.forEach(s => { ctx.save(); ctx.translate(-128+(s.x/100*256), -160+(s.y/100*320)); ctx.rotate(s.r*Math.PI/180); ctx.font=`${40}px sans-serif`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(s.text, 0, 0); ctx.restore(); });
+                ctx.fillStyle = "#888"; ctx.font = `${20}px 'Gloria Hallelujah'`; ctx.textAlign = "center"; ctx.fillText(p.text, 0, 135);
+                ctx.restore();
+            });
+            ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.font = `bold ${24}px 'Quicksand'`; ctx.fillText("Instax Magic", 40, h - 40);
+            cvs.toBlob(b => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = `Instax_${Date.now()}.jpg`; document.body.appendChild(a); a.click(); document.body.removeChild(a); loadingToast.classList.remove('loading-active'); }, 'image/jpeg', 0.95);
+        }
     </script>
 </body>
 </html>
